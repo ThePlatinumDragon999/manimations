@@ -56,6 +56,8 @@ X_TICKS = (0, 1000, 1700, 1900, 2000, 2020)
 # log10 of population in millions
 Y_MIN, Y_MAX = 1.6, 4.6
 
+DOT_COLORS = ["#B00B69", "#87FF78", "#9AB5FF"]
+FIT_COLOR = "#c5c100"
 
 def txt(s, size=FS, **kw):
     return MarkupText(s, font=FONT, font_size=size, **kw)
@@ -78,7 +80,7 @@ class DoomsdayLogLog(Scene):
         line_op = ValueTracker(0)
         rows_op = ValueTracker(0)
 
-        # ------------------------- axes (fixed) -------------------------
+        # Axes
         axes = Axes(
             x_range=[0, X_of(YEAR_MAX), 1], y_range=[Y_MIN, Y_MAX, 1],
             x_length=7.0, y_length=3.7, tips=False,
@@ -103,13 +105,16 @@ class DoomsdayLogLog(Scene):
             axes.get_corner(UL) + UP * 0.3, aligned_edge=LEFT)
 
         # "Well, the authors had a way to test it."
-        self.play(Create(axes), FadeIn(x_ticks, y_ticks, x_labels, y_labels, x_title, y_title))
+        self.play(FadeIn(axes, x_ticks, y_ticks, x_labels, y_labels, x_title, y_title))
         self.wait(1)
 
         # "They took 24 different estimates..."
         dots = VGroup(*[
-            Dot(axes.c2p(X_of(yr), Y(n)), radius=0.07, color=BLUE, fill_opacity=0.85)
-            for yr, n in DATA
+            Dot(axes.c2p(X_of(yr), Y(n)), 
+                radius=0.07, 
+                color=DOT_COLORS[idx % len(DOT_COLORS)], 
+                fill_opacity=0.85)
+            for idx, (yr, n) in enumerate(DATA)
         ])
         self.play(FadeIn(dots), run_time=2)
         self.wait(1)
@@ -133,9 +138,9 @@ class DoomsdayLogLog(Scene):
             if keep.sum() < 2:
                 return VMobject()
             pts = [axes.c2p(x, y) for x, y in zip(xs[keep], ys[keep])]
-            curve = VMobject(color=YELLOW)
+            curve = VMobject(color=FIT_COLOR)
             curve.set_points_as_corners(pts)
-            return curve.set_stroke(YELLOW, width=5, opacity=line_op.get_value())
+            return curve.set_stroke(FIT_COLOR, width=5, opacity=line_op.get_value())
 
         fit_curve = always_redraw(build_curve)
 
