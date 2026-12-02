@@ -57,7 +57,8 @@ X_TICKS = (0, 1000, 1700, 1900, 2000, 2020)
 Y_MIN, Y_MAX = 1.6, 4.6
 
 DOT_COLORS = ["#B00B69", "#87FF78", "#9AB5FF"]
-FIT_COLOR = "#c5c100"
+START_COLOR="#F05F01"
+END_COLOR = "#c5c100"
 
 def txt(s, size=FS, **kw):
     return MarkupText(s, font=FONT, font_size=size, **kw)
@@ -79,6 +80,7 @@ class DoomsdayLogLog(Scene):
         t0_t = ValueTracker(ATTEMPTS[0][2])
         line_op = ValueTracker(0)
         rows_op = ValueTracker(0)
+        color_t = ValueTracker(0)
 
         # Axes
         axes = Axes(
@@ -122,11 +124,6 @@ class DoomsdayLogLog(Scene):
         # "And then they tried to fit their equation to the data"
         # Here lies my patience, dead at the fact I had to use html tags to change something
         # as simple as the color
-        # TODO: Color equation. 
-        # - N(t) is #9AB5FF
-        # - K is #87FF78
-        # - k is #B00B69
-        # - t_0 and t are #27A830
         num = txt(
             '<span foreground="#87FF78">K</span>', 
             40
@@ -162,9 +159,19 @@ class DoomsdayLogLog(Scene):
             if keep.sum() < 2:
                 return VMobject()
             pts = [axes.c2p(x, y) for x, y in zip(xs[keep], ys[keep])]
-            curve = VMobject(color=FIT_COLOR)
+
+            curve = VMobject()
             curve.set_points_as_corners(pts)
-            curve.set_stroke(FIT_COLOR, width=5, opacity=line_op.get_value())
+
+            progress = color_t.get_value()
+
+            curve_color = interpolate_color(
+                ManimColor(START_COLOR),
+                ManimColor(END_COLOR),
+                progress
+            )
+
+            curve.set_stroke(color=curve_color, width=5, opacity=line_op.get_value())
             curve.set_z_index(-1)
             return curve
 
@@ -198,16 +205,17 @@ class DoomsdayLogLog(Scene):
         self.wait(1.5)
 
         # "They used a method called least squares..."
-        for K, k, t0 in ATTEMPTS[1:]:
+        for i, (K, k, t0) in enumerate(ATTEMPTS[1:], start=1):
             self.play(
                 K_t.animate.set_value(K),
                 k_t.animate.set_value(k),
                 t0_t.animate.set_value(t0),
+                color_t.animate.set_value(i / (len(ATTEMPTS) - 1)),
                 run_time=2.5, rate_func=smooth,
             )
             self.wait(0.7)
 
-        self.wait(1.5)
+        self.wait(3)
 
         # Fade everything except the points, then sort the points into boxes
         # stop always_redraw from fighting the fade
