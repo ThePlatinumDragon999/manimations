@@ -120,11 +120,35 @@ class DoomsdayLogLog(Scene):
         self.wait(1)
 
         # "And then they tried to fit their equation to the data"
-        num = txt("K", 40)
-        den = txt("(t<sub>0</sub> - t)<sup>k</sup>", 40)
+        # Here lies my patience, dead at the fact I had to use html tags to change something
+        # as simple as the color
+        # TODO: Color equation. 
+        # - N(t) is #9AB5FF
+        # - K is #87FF78
+        # - k is #B00B69
+        # - t_0 and t are #27A830
+        num = txt(
+            '<span foreground="#87FF78">K</span>', 
+            40
+        )
+
+        den = txt(
+            '(<span foreground="#27A830">t<sub>0</sub></span>'
+            ' - <span foreground="#27A830">t</span>)'
+            '<span foreground="#B00B69"><sup>k</sup></span>', 
+            40
+        )
+
         bar = Line(LEFT, RIGHT, stroke_width=3).set_width(max(num.width, den.width) + 0.3)
+
         frac = VGroup(num, bar, den).arrange(DOWN, buff=0.12)
-        eq = VGroup(txt("N(t) =", 40), frac).arrange(RIGHT, buff=0.3)
+
+        eq = VGroup(txt(
+            '<span foreground="#9AB5FF">N</span>(<span foreground="#27A830">t</span>) =', 
+            40), 
+            frac
+        ).arrange(RIGHT, buff=0.3)
+
         eq.to_edge(DOWN, buff=0.4)
 
         def build_curve():
@@ -150,14 +174,19 @@ class DoomsdayLogLog(Scene):
 
         def build_rows():
             items = [
-                ("K =", f"{K_t.get_value():.2f} × 10<sup>11</sup>"),
-                ("k =", f"{k_t.get_value():.3f}"),
-                ("t<sub>0</sub> =", f"{t0_t.get_value():.2f}"),
+                ("K", f"{K_t.get_value():.2f} × 10<sup>11</sup>", "#87FF78"),
+                ("k", f"{k_t.get_value():.3f}", "#B00B69"),
+                ("t<sub>0</sub>", f"{t0_t.get_value():.2f}", "#27A830"),
             ]
+            
             g = VGroup()
-            for (lab, val), y in zip(items, row_ys):
-                g.add(txt(lab).move_to([2.2, y, 0], aligned_edge=LEFT))
-                g.add(txt(val).move_to([3.5, y, 0], aligned_edge=LEFT))
+            for (lab, val, color), y in zip(items, row_ys):
+                g.add(
+                    txt(f'<span foreground="{color}">{lab}</span> =')
+                    .move_to([2.2, y, 0], aligned_edge=LEFT))
+                g.add(
+                    txt(val)
+                    .move_to([3.5, y, 0], aligned_edge=LEFT))
             return g.set_opacity(rows_op.get_value())
 
         rows = always_redraw(build_rows)
