@@ -113,9 +113,9 @@ class DoomsdayLogLog(Scene):
             Dot(axes.c2p(X_of(yr), Y(n)), 
                 radius=0.07, 
                 color=DOT_COLORS[idx % len(DOT_COLORS)], 
-                fill_opacity=0.85)
+                fill_opacity=1)
             for idx, (yr, n) in enumerate(DATA)
-        ])
+        ]).set_z_index(1)
         self.play(FadeIn(dots), run_time=2)
         self.wait(1)
 
@@ -140,7 +140,9 @@ class DoomsdayLogLog(Scene):
             pts = [axes.c2p(x, y) for x, y in zip(xs[keep], ys[keep])]
             curve = VMobject(color=FIT_COLOR)
             curve.set_points_as_corners(pts)
-            return curve.set_stroke(FIT_COLOR, width=5, opacity=line_op.get_value())
+            curve.set_stroke(FIT_COLOR, width=5, opacity=line_op.get_value())
+            curve.set_z_index(-1)
+            return curve
 
         fit_curve = always_redraw(build_curve)
 
@@ -195,7 +197,10 @@ class DoomsdayLogLog(Scene):
             r, c = divmod(i, 5)
             sq = Square(BOX, stroke_width=2).move_to(
                 [(c - 2) * (BOX + GAP), 1.5 - r * 3.1, 0])
-            name = f"Ref {ref}" + (" (stand-in)" if ref in STANDINS else "")
+            name = f"Ref {ref}"
+            # Add + (" (stand-in)" if ref in STANDINS else "") 
+            # to the name line above if one wants to specifiy 
+            # sources one can't find
             lab = txt(name, 20).next_to(sq, UP, buff=0.12)
             if lab.width > BOX:
                 lab.scale_to_fit_width(BOX)
@@ -223,9 +228,19 @@ class DoomsdayLogLog(Scene):
             entry_labels.add(t)
 
         # dots travel to their slots, alone on the screen
-        self.play(LaggedStart(*moves, lag_ratio=0.08), run_time=4)
+        self.play(LaggedStart(*moves, lag_ratio=0.04), run_time=4)
         self.wait(0.5)
 
         # then the boxes, titles and entry text fade in around them
         self.play(FadeIn(boxes, box_labels, entry_labels), run_time=1.5)
-        self.wait(3)
+        self.wait(0.5)
+
+        footnote_note = txt(
+            "Reference numbers correspond to the footnotes in the original paper.",
+            18,
+            color="#C5C100",
+        ).to_corner(UL, buff=0.3)
+
+        self.play(FadeIn(footnote_note), run_time=1)
+
+        self.wait(5)
