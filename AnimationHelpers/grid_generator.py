@@ -32,8 +32,11 @@ if background_color is not None:
 inner_box_1 = ""
 
 if inner_box_1_enabled:
-    offset_x = (square_size - inner_box_1_width) / 2
-    offset_y = (square_size - inner_box_1_height) / 2
+    open_start = line_thickness
+    open_size = square_size - line_thickness
+
+    offset_x = open_start + (open_size - inner_box_1_width) / 2
+    offset_y = open_start + (open_size - inner_box_1_height) / 2
     inner_box_1 = f"""
         <rect 
             x="{offset_x}"
@@ -45,6 +48,8 @@ if inner_box_1_enabled:
             stroke-width="{inner_box_1_thickness}"/>
     """
 
+half = line_thickness / 2
+
 svg = f"""<svg xmlns="http://www.w3.org/2000/svg"
     width="{canvas_width}" height="{canvas_height}"
     viewBox="0 0 {canvas_width} {canvas_height}">
@@ -55,12 +60,12 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg"
             height="{square_size}"
             patternUnits="userSpaceOnUse">
 
-        <path d="M {square_size} 0 H 0 V {square_size}"
+        <path d="M {square_size} {half} H {half} V {square_size}"
         fill="none"
         stroke="{line_color}"
         stroke-width="{line_thickness}"/>
 
-    {inner_box_1}
+        {inner_box_1}
         </pattern>
     </defs>
 
