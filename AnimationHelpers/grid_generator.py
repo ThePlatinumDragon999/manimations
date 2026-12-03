@@ -11,6 +11,13 @@ line_color = "#000000"
 # Maybe set to None later
 background_color = "#ffffff"
 
+# Stuff for making an inner box
+inner_box_1_enabled = True
+inner_box_1_width = 50
+inner_box_1_height = 30
+inner_box_1_thickness = 2
+inner_box_1_color = "#000000"
+
 output_filename = "perspective_grid_1.svg"
 
 # Now make the SVG file
@@ -20,6 +27,22 @@ if background_color is not None:
     background = f"""
     <rect width="100%" height="100%"
         fill="{background_color}"/>
+    """
+
+inner_box_1 = ""
+
+if inner_box_1_enabled:
+    offset_x = (square_size - inner_box_1_width) / 2
+    offset_y = (square_size - inner_box_1_height) / 2
+    inner_box_1 = f"""
+        <rect 
+            x="{offset_x}"
+            y="{offset_y}"
+            width="{inner_box_1_width}"
+            height="{inner_box_1_height}"
+            fill="none"
+            stroke="{inner_box_1_color}"
+            stroke-width="{inner_box_1_thickness}"/>
     """
 
 svg = f"""<svg xmlns="http://www.w3.org/2000/svg"
@@ -37,6 +60,7 @@ svg = f"""<svg xmlns="http://www.w3.org/2000/svg"
         stroke="{line_color}"
         stroke-width="{line_thickness}"/>
 
+    {inner_box_1}
         </pattern>
     </defs>
 
