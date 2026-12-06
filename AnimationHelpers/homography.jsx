@@ -95,7 +95,7 @@ function main() {
     var sign = 0;
     for (var i = 0; i < 4; i++) {
         var w = wAt(h, src[i][0], src[i][1]);
-        if (i === 0) sign = (w >- 0) ? 1 : -1;
+        if (i === 0) sign = (w >= 0) ? 1 : -1;
         else if (w * sign <= 0) {
             alert("Your points are in a bowtie order. Place 1-4 and 5-8 going around the shape in the same direction")
             return;
