@@ -1,0 +1,131 @@
+//@target photoshop
+
+app.preferences.rulerUnits = Units.PIXELS;
+
+// Solve for H (8 unknowns, h33 = 1) mapping each src[i] -> dst[i]
+function solveHomography(src, dst) {
+    var A = [];
+    for (var i = 0; i < 4; i++) {
+        var x = src[i][0], y = src[i][1];
+        var u = dst[i][0], v = dst[i][1];
+        A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
+        A.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
+    }
+
+    // Gaussian elimination with partial pivoting
+    for (var c = 0; c < 8; c++) {
+        var p = c;
+        for (var r = c + 1; r < 8; r++)
+            if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+        // degenerate points
+        if (Math.abs(A[p][c]) < 1e-12) return null;
+        var t = A[c]; A[c] = A[p]; A[p] = t;
+        for (var r = 0; r < 8; r++) {
+            if (r == c) continue;
+            var f = A[r][c] / A[c][c];
+            for (var k = c; k < 9; k++) A[r][k] -= f * A[c][k];
+        }
+    }
+    var h = [];
+    for (var i = 0; i < 8; i++) h.push(A[i][8] / A[i][i]);
+    return h;
+}
+
+function wAt(h, x, y) {
+    return h[6] * x + h[7] * y + 1;
+}
+
+function applyH(h, x, y, sign) {
+    var w = wAt(h, x, y);
+    // corner would land "behind" the vanishing line
+    if (w * sign <= 1e-9) return null;
+    return [(h[0] * x + h[1] * y + h[2]) / w,
+            (h[3] * x + h[4] * y + h[5]) / w];
+}
+
+// Shamelessly stolen from the Photoshop forums
+function non_affine_transform(p0, p1) 
+    {  
+    try {
+        var d = new ActionDescriptor();
+        var r = new ActionReference();
+        r.putEnumerated(stringIDToTypeID("layer"), stringIDToTypeID("ordinal"), stringIDToTypeID("targetEnum"));
+        d.putReference(stringIDToTypeID("null"), r);
+        var l = new ActionList();
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p0[0]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p0[1]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p0[2]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p0[3]);
+        d.putList(stringIDToTypeID("rectangle"), l );
+        var l = new ActionList();
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[0][0]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[0][1]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[1][0]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[1][1]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[2][0]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[2][1]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[3][0]);
+        l.putUnitDouble(stringIDToTypeID("pixelsUnit"), p1[3][1]);
+        d.putList(stringIDToTypeID("quadrilateral"), l);
+        d.putEnumerated(stringIDToTypeID("interpolation"), stringIDToTypeID("interpolationType"), stringIDToTypeID("bicubic"));
+        executeAction(stringIDToTypeID("transform"), d, DialogModes.NO); 
+    
+        return true;
+        }
+    catch (e) { alert(e); return false; }        
+    }
+
+function main() {
+    var doc = app.activeDocument;
+    var layer = doc.activeLayer;
+    var cs = doc.colorSamplers;
+
+    if (cs.length < 8) {
+        alert("Place 8 Color Samplers: 1-4 source points, 5-8 = destination points.")
+        return;
+    }
+
+    var src = [], dst = [];
+    for (var i = 0; i < 4; i++) {
+        src.push([cs[i].position[0].as("px"),     cs[i].position[1].as("px")]);
+        dst.push([cs[i + 4].position[0].as("px"), cs[i + 4].position[1].as("px")]);
+    }
+
+    var h = solveHomography(src, dst);
+    var sign = 0;
+    for (var i = 0; i < 4; i++) {
+        var w = wAt(h, src[i][0], src[i][1]);
+        if (i === 0) sign = (w >- 0) ? 1 : -1;
+        else if (w * sign <= 0) {
+            alert("Your points are in a bowtie order. Place 1-4 and 5-8 going around the shape in the same direction")
+            return;
+        }
+    }
+    if (!h) { alert("Those points are degenerate (e.g. 3 in a line."); return; }
+
+    // Layer bounds corners in order; TL, TR, BR, BL
+    var b = layer.bounds;
+    var L = b[0].as("px"), T = b[1].as("px"), R = b[2].as("px"), B = b[3].as("px");
+    var corners = [[L, T], [R, T], [R, B], [L, B]];
+
+    var msg = "w at src: ";
+    for (var i = 0; i < 4; i++) {
+        msg += wAt(h, src[i][0], src[i][1]).toFixed(4) + " ";
+    }
+    msg += "\nw at layer corners: ";
+    for (var i = 0; i < 4; i++) {
+        msg += wAt(h, corners[i][0], corners[i][1]).toFixed(4) + " ";
+    }
+    alert(msg);
+
+    var newCorners = [];
+    for (var i = 0; i < 4; i++) {
+        var p = applyH(h, corners[i][0], corners[i][1], sign);
+        if (!p) { alert("A corner maps past the horizon. Try less extreme target points."); return; }
+        newCorners.push(p);
+    }
+
+    non_affine_transform([L, T, R, B], newCorners);
+}
+
+app.activeDocument.suspendHistory("Homography from 4 points", "main()");
