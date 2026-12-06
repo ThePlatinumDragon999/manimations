@@ -1,3 +1,11 @@
+// Photoshop script that allows for an image distort effect with interior points rather than the corners.
+// To use it, place four color samplers on your original image (labled 1-4). Then place four more color samplers (5-8).
+// Then when you run this script, the image will take point 1 and move it to point 5, point 2 and move it to point 6, 
+// and so on, distorting the image.
+
+// Mathematically speaking, this is known as a homography. The code computes the 8 parameters for the homography that maps
+// points 1-4 to points 5-8, then uses that homography to move the corner points of the active layer (using Photoshop's distort tool).
+
 //@target photoshop
 
 app.preferences.rulerUnits = Units.PIXELS;
