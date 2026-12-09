@@ -8,6 +8,7 @@
 
 //@target photoshop
 
+var oldUnits = app.preferences.rulerUnits;
 app.preferences.rulerUnits = Units.PIXELS;
 
 // Solve for H (8 unknowns, h33 = 1) mapping each src[i] -> dst[i]
@@ -90,6 +91,7 @@ function main() {
 
     if (cs.length < 8) {
         alert("Place 8 Color Samplers: 1-4 source points, 5-8 = destination points.")
+        app.preferences.rulerUnits = oldUnits;
         return;
     }
 
@@ -100,13 +102,19 @@ function main() {
     }
 
     var h = solveHomography(src, dst);
-    if (!h) { alert("Those points are degenerate (e.g. 3 in a line)."); return; }
+    if (!h) { 
+        alert("Those points are degenerate (e.g. 3 in a line)."); 
+        app.preferences.rulerUnits = oldUnits;
+        return;
+    }
+
     var sign = 0;
     for (var i = 0; i < 4; i++) {
         var w = wAt(h, src[i][0], src[i][1]);
         if (i === 0) sign = (w >= 0) ? 1 : -1;
         else if (w * sign <= 0) {
-            alert("Your points are in a bowtie order. Place 1-4 and 5-8 going around the shape in the same direction")
+            alert("Your points are in a bowtie order. Place 1-4 and 5-8 going around the shape in the same direction");
+            app.preferences.rulerUnits = oldUnits;
             return;
         }
     }
@@ -116,24 +124,20 @@ function main() {
     var L = b[0].as("px"), T = b[1].as("px"), R = b[2].as("px"), B = b[3].as("px");
     var corners = [[L, T], [R, T], [R, B], [L, B]];
 
-    var msg = "w at src: ";
-    for (var i = 0; i < 4; i++) {
-        msg += wAt(h, src[i][0], src[i][1]).toFixed(4) + " ";
-    }
-    msg += "\nw at layer corners: ";
-    for (var i = 0; i < 4; i++) {
-        msg += wAt(h, corners[i][0], corners[i][1]).toFixed(4) + " ";
-    }
-    alert(msg);
-
     var newCorners = [];
     for (var i = 0; i < 4; i++) {
         var p = applyH(h, corners[i][0], corners[i][1], sign);
-        if (!p) { alert("A corner maps past the horizon. Try less extreme target points."); return; }
+        if (!p) { 
+            alert("A corner maps past the horizon. Try less extreme target points."); 
+            app.preferences.rulerUnits = oldUnits;
+            return; 
+        }
         newCorners.push(p);
     }
 
     non_affine_transform([L, T, R, B], newCorners);
+
+    app.preferences.rulerUnits = oldUnits;
 }
 
 app.activeDocument.suspendHistory("Homography from 4 points", "main()");
