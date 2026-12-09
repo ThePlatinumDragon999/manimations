@@ -2,21 +2,26 @@ from pathlib import Path
 from html import escape
 
 # The grid parameters
-canvas_width = 1920
-canvas_height = 1080
+columns = 8
+rows = 4
 square_size = 100
 
 line_thickness = 10
-line_color = "#b00b69"
+line_color = "#87ff78"
+
+# Canvas size comes from the grid. The extra line_thickness leaves room
+# for the closing line on the right and bottom edges
+canvas_width = columns * square_size + line_thickness
+canvas_height = rows * square_size + line_thickness
 
 # Maybe set to None later
 background_color = None
 
 # Inner box 1 (centered in the open area of each cell)
 inner_box_1_enabled = True
-inner_box_1_width = 50
+inner_box_1_width = 40
 inner_box_1_height = 30
-inner_box_1_thickness = 2
+inner_box_1_thickness = 5
 inner_box_1_color = "#87ff78"
 # Positive moves right, negative moves left
 inner_box_1_offset_x = 0
@@ -25,24 +30,26 @@ inner_box_1_offset_y = 0
 
 # Inner box 2 (centered in the open area of each cell)
 inner_box_2_enabled = True
-inner_box_2_width = 20
-inner_box_2_height = 10
+inner_box_2_width = 40
+inner_box_2_height = 20
 inner_box_2_thickness = 2
-inner_box_2_color = "#9ab5ff"
+inner_box_2_color = "#b00b69"
 # Positive moves right, negative moves left
 inner_box_2_offset_x = 0
 # Positive moves down, negative moves up
-inner_box_2_offset_y = 0
+inner_box_2_offset_y = -3
 
 # Text (centered on innermost enabled box)
 text_enabled = True
-text_content = "AA-AA"
+text_content = "AA - AA"
 text_font_family = "OpenDyslexic"
 text_size = 8
-text_color = "#c5c100"
+text_color = "#9ab5ff"
 text_weight = "bold"
 text_offset_x = 0
 text_offset_y = 0
+text_spacing = -2
+text_spacing_alternate = -6
 
 output_filename = "perspective_grid_1.svg"
 
@@ -61,8 +68,27 @@ def make_box(center_x, center_y, width, height, thickness, color):
         stroke-width="{thickness}"/>
 """
 
-def make_text(center_x, center_y, content, font_family, size, color, weight):
+def make_text(center_x, center_y, content, font_family, size, color, weight, spacing, alt_spacing):
     """Return an SVG text element centered on (center_x, center_y)"""
+    # tspan for normal text
+    # tspans = "".join(
+    #     f'<tspan dx="{spacing if i > 0 else 0}">{escape(ch)}</tspan>'
+    #     for i, ch in enumerate(content)
+    # )
+    
+    # tspan for the text "AA-AA"
+    tspans = ""
+    for i, ch in enumerate(content):
+        if i == 0:
+            dx = 0
+        elif ch == "-":
+            dx = alt_spacing
+        elif content[i - 1] == "-":
+            dx = alt_spacing
+        else:
+            dx = spacing
+        tspans += f'<tspan dx="{dx}">{escape(ch)}</tspan>'
+    
     return f"""
         <text
             x="{center_x}"
@@ -73,7 +99,7 @@ def make_text(center_x, center_y, content, font_family, size, color, weight):
             font-size="{size}"
             font-weight="{weight}"
             fill="{color}">
-            {escape(content)}</text>
+            {tspans}</text>
     """
 
 # Now make the SVG file
@@ -131,7 +157,9 @@ if text_enabled:
         text_font_family,
         text_size,
         text_color,
-        text_weight
+        text_weight,
+        text_spacing,
+        text_spacing_alternate
     )
 
 half = line_thickness / 2

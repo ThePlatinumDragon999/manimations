@@ -100,6 +100,7 @@ function main() {
     }
 
     var h = solveHomography(src, dst);
+    if (!h) { alert("Those points are degenerate (e.g. 3 in a line)."); return; }
     var sign = 0;
     for (var i = 0; i < 4; i++) {
         var w = wAt(h, src[i][0], src[i][1]);
@@ -109,7 +110,6 @@ function main() {
             return;
         }
     }
-    if (!h) { alert("Those points are degenerate (e.g. 3 in a line."); return; }
 
     // Layer bounds corners in order; TL, TR, BR, BL
     var b = layer.bounds;
