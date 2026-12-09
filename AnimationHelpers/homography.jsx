@@ -11,6 +11,41 @@
 var oldUnits = app.preferences.rulerUnits;
 app.preferences.rulerUnits = Units.PIXELS;
 
+function makeNorm(pts) {
+    var n = pts.length;
+    var cx = 0, cy = 0;
+    for (var i = 0; i < n; i++) {
+        cx += pts[i][0];
+        cy += pts[i][1];
+    }
+    cx /= n;
+    cy /= n;
+
+    var d = 0;
+    for (var i = 0; i < n; i++) {
+        var dx = pts[i][0] - cx
+        var dy = pts[i][1] - cy;
+        // Distance from the center
+        d += Math.sqrt(dx * dx + dy * dy);
+    }
+    d /= n;
+
+    if (d < 1e-9)
+        return null;
+
+    return { cx: cx, cy: cy, s: Math.SQRT2 / d}
+}
+
+// Pixels become normalized
+function toNorm(nm, p) {
+    return [(p[0] - nm.cx) * nm.s, (p[1] - nm.cy) * nm.s];
+}
+
+// Normalized to pixels (reverse of above function)
+function fromNorm(nm, p) {
+    return [p[0] / nm.s + nm.cx, p[1] / nm.s + nm.cy];
+}
+
 // Solve for H (8 unknowns, h33 = 1) mapping each src[i] -> dst[i]
 function solveHomography(src, dst) {
     var A = [];
@@ -101,7 +136,20 @@ function main() {
         dst.push([cs[i + 4].position[0].as("px"), cs[i + 4].position[1].as("px")]);
     }
 
-    var h = solveHomography(src, dst);
+    // Compute the shift/scale for each point set
+    var ns = makeNorm(src);
+    var nd = makeNorm(dst);
+    if (!ns || !nd) { alter("Your points are degenerate (all in one spot)."); return; }
+
+    // Convert the points to normalized coordinates
+    var srcN = [], dstN = [];
+    for (var i = 0; i < 4; i++) {
+        srcN.push(toNorm(ns, src[i]));
+        dstN.push(toNorm(nd, dst[i]));
+    }
+
+    // Solve in normalized space
+    var h = solveHomography(srcN, dstN);
     if (!h) { 
         alert("Those points are degenerate (e.g. 3 in a line)."); 
         app.preferences.rulerUnits = oldUnits;
@@ -110,7 +158,7 @@ function main() {
 
     var sign = 0;
     for (var i = 0; i < 4; i++) {
-        var w = wAt(h, src[i][0], src[i][1]);
+        var w = wAt(h, srcN[i][0], srcN[i][1]);
         if (i === 0) sign = (w >= 0) ? 1 : -1;
         else if (w * sign <= 0) {
             alert("Your points are in a bowtie order. Place 1-4 and 5-8 going around the shape in the same direction");
@@ -126,13 +174,14 @@ function main() {
 
     var newCorners = [];
     for (var i = 0; i < 4; i++) {
-        var p = applyH(h, corners[i][0], corners[i][1], sign);
-        if (!p) { 
+        var cN = toNorm(ns, corners[i]);
+        var pN = applyH(h, cN[0], cN[1], sign);
+        if (!pN) { 
             alert("A corner maps past the horizon. Try less extreme target points."); 
             app.preferences.rulerUnits = oldUnits;
             return; 
         }
-        newCorners.push(p);
+        newCorners.push(fromNorm(nd, pN));
     }
 
     non_affine_transform([L, T, R, B], newCorners);
