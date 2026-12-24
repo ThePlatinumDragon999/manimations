@@ -18,7 +18,7 @@ class FunctionGraph(Scene):
                 "include_numbers": False,
             },
             tips=False
-        ).shift(LEFT * 2)
+        )
 
         graph = always_redraw(
             lambda: axes.plot(
@@ -30,6 +30,10 @@ class FunctionGraph(Scene):
             )
         )
 
-        self.add(axes, graph)
+        self.wait()
+
+        self.add(axes)
+
+        self.play(Create(graph), run_time=2)
 
         self.wait()
