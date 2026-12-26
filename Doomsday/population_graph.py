@@ -6,7 +6,7 @@ import numpy as np
 # The following two functions are implementing a classic computational geometry trick for
 # determining whether two lines intersect.
 
-# ccw (clockwise or counterclockwise) determines whether the pointd are arranged counterclocwise or clockwise
+# ccw (clockwise or counterclockwise) determines whether the points are arranged counterclocwise or clockwise
 # (with a particular convention if the points are collinear)
 # So if it is clockwise, it means going from a to b to c means you do a right turn, and if it is counterclockwise,
 # you do a left turn.
@@ -159,8 +159,10 @@ class RandomSVGGraph(MovingCameraScene):
 
         self.play(
             *[GrowFromCenter(node) for node in nodes],
-            run_time=2
+            run_time=1.5
         )
+
+        self.wait(3)
 
         self.play(FadeIn(edges), run_time=1.5)
 
@@ -168,6 +170,6 @@ class RandomSVGGraph(MovingCameraScene):
 
         self.play(
             self.camera.frame.animate.scale(2.2),
-            run_time=2.5
+            run_time=4.5
         )
         self.wait(1)
