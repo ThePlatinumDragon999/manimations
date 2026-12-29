@@ -39,10 +39,12 @@ class HyperbolicGraph(Scene):
 
         k_values = [2, 4, 3]
 
+        self.wait(5.75)
+
         for value in k_values:
             self.play(
                 k.animate.set_value(value),
-                run_time=2
+                run_time=1.5
             )
             self.wait(0.5)
 
