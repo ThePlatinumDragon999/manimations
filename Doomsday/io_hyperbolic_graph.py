@@ -88,7 +88,6 @@ class FunctionGraph(Scene):
 
 
         # Next transitions need to go from 11:11 to 14 seconds (2 seconds and 13 frames)
-
         self.play(
             x_tracker.animate.set_value(2018),
             run_time = FrameTime.duration(1, 13),
